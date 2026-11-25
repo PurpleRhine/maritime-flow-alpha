@@ -1,0 +1,20 @@
+[project]
+name = "maritime-flow-alpha"
+version = "1.0.0"
+description = "Research: does tanker traffic through Hormuz and Bab el-Mandeb carry information about crude oil prices?"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 140
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "B"]
+ignore = ["B905", "E731"]

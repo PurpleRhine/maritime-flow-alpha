@@ -1,0 +1,9 @@
+series,grid,first,last,observations,missing,zero_values,non_positive
+hormuz_n_tanker,calendar day,2019-01-01,2026-11-22,2883,0,79,79
+hormuz_capacity_tanker,calendar day,2019-01-01,2026-11-22,2883,0,121,121
+hormuz_n_total,calendar day,2019-01-01,2026-11-22,2883,0,14,14
+bab_el_mandeb_n_tanker,calendar day,2019-01-01,2026-11-22,2883,0,0,0
+bab_el_mandeb_capacity_tanker,calendar day,2019-01-01,2026-11-22,2883,0,4,4
+bab_el_mandeb_n_total,calendar day,2019-01-01,2026-11-22,2883,0,0,0
+prices_brent,trading day,2019-01-02,2026-11-24,2003,57,0,0
+prices_wti,trading day,2019-01-02,2026-11-24,1976,84,0,1

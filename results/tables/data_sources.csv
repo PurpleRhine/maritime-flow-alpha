@@ -1,0 +1,5 @@
+file,source,retrieved_utc,coverage,license
+portwatch_chokepoints.csv,IMF PortWatch - Daily Chokepoint Transit Calls and Trade Volume Estimates,2026-11-25T21:13:04+00:00,2019-01-01 to 2026-11-22,"IMF terms of use, https://www.imf.org/external/terms.htm. Citation: 'Sources: UN Global Platform; IMF PortWatch (portwatch.imf.org).'"
+fred_DCOILBRENTEU.csv,"FRED, Federal Reserve Bank of St. Louis, series DCOILBRENTEU (original source: U.S. EIA)",2026-11-25T21:15:21+00:00,1987-05-20 to 2026-11-24,EIA data are public domain; FRED terms: https://fred.stlouisfed.org/legal/
+fred_DCOILWTICO.csv,"FRED, Federal Reserve Bank of St. Louis, series DCOILWTICO (original source: U.S. EIA)",2026-11-25T21:15:22+00:00,1986-01-02 to 2026-11-24,EIA data are public domain; FRED terms: https://fred.stlouisfed.org/legal/
+gpr_daily.xls,"Caldara, D. and Iacoviello, M. (2022), Measuring Geopolitical Risk, AER 112(4)",2026-11-25T21:19:21+00:00,see file,Terms: see https://www.matteoiacoviello.com/gpr.htm; cite Caldara and Iacoviello (2022)
