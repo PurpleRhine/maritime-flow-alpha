@@ -1,0 +1,128 @@
+# Maritime Flow Alpha - research configuration.
+# Every number used by the pipeline lives here, so a run is fully described by this file.
+
+data:
+  start_date: "2019-01-01"
+  end_date: null                 # null = latest available observation
+  raw_dir: data/raw
+  processed_dir: data/processed
+  refresh: false                 # true = re-download even if a cached raw file exists
+  request_timeout_seconds: 60
+  portwatch_query_url: "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query"
+  chokepoints:                   # key -> PortWatch portname
+    hormuz: "Strait of Hormuz"
+    bab_el_mandeb: "Bab el-Mandeb Strait"
+  fred_csv_url: "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
+  fred_series:
+    brent: DCOILBRENTEU
+    wti: DCOILWTICO
+  gpr_url: "https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls"
+  # Optional investable proxy (exchange-traded funds holding near-month futures).
+  # enabled: true tries Yahoo Finance's public chart endpoint (rate-limited, personal-use terms, never
+  # committed). A file placed manually at data/raw/etf_<TICKER>.csv (date, close, adjclose) is always used.
+  etf:
+    enabled: false
+    chart_url: "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}"
+    tickers:
+      brent: BNO                 # United States Brent Oil Fund
+      wti: USO                   # United States Oil Fund
+
+traffic:
+  measure: n_tanker              # n_tanker (transit count) or capacity_tanker (estimated metric tons)
+  change: log1p                  # daily change = log(1 + x_t) - log(1 + x_{t-1})
+
+indicators:
+  ma_windows: [7, 14, 30]        # trailing, calendar days
+  vol_window: 7                  # observations
+  vol_windows: [7, 14, 30]
+  zscore_window: 90              # observations
+  rolling_corr_window: 90        # trading days
+  max_lag: 30                    # lead-lag range [-30, +30] trading days
+  gpr_smoothing: 30              # trailing mean of the daily GPR index (days)
+  gpr_quantile: 0.75             # high-risk regime: smoothed GPR above its trailing quantile
+  gpr_quantile_window: 365       # calendar days used for the trailing quantile
+
+strategy:
+  vol_window: 7
+  zscore_window: 90
+  ma_short: 7
+  ma_long: 30
+  mode: long_cash                # long_cash or long_short
+
+backtest:
+  initial_capital: 10000
+  cost_bps: 5                    # per unit of position change (turnover)
+  cash_rate_annual: 0.0
+  execution_delay: 1             # trading days between signal (close t) and exposure; 1 = filled at close t
+  trading_days_per_year: 252
+  # When does PortWatch data for a given UTC date become usable?
+  #   weekly_release: published weekly (Tuesday), covering data through the preceding Sunday (conservative default)
+  #   daily_lag: available `availability_lag_days` calendar days after the observation date (optimistic)
+  availability: weekly_release
+  availability_lag_days: 1
+  release_weekday: 1             # Monday = 0, Tuesday = 1
+  release_coverage_lag_days: 2   # a Tuesday release covers data through Sunday
+
+primary:
+  region: hormuz
+  benchmark: brent
+  instrument: spot               # spot (FRED, theoretical) or etf
+
+splits:
+  development: ["2019-01-01", "2022-12-31"]
+  validation: ["2023-01-01", "2024-12-31"]
+  holdout: ["2025-01-01", null]
+
+robustness:
+  vol_windows: [5, 7, 14, 21, 30]
+  zscore_windows: [30, 60, 90, 180]
+  cost_bps: [0, 2, 5, 10, 20, 50]
+  execution_delays: [1, 2, 3, 5, 10]
+  availability_lags: [1, 3, 7, 14]  # daily_lag variants compared to the weekly release
+
+events:
+  - name: "COVID-19 oil shock"
+    start: "2020-02-01"
+    end: "2020-06-30"
+    markers:
+      - ["2020-03-06", "OPEC+ talks collapse"]
+      - ["2020-03-11", "WHO declares pandemic"]
+      - ["2020-04-20", "WTI settles negative"]
+  - name: "Suez Canal blockage"
+    start: "2021-03-01"
+    end: "2021-04-30"
+    markers:
+      - ["2021-03-23", "Ever Given grounds"]
+      - ["2021-03-29", "Ever Given refloated"]
+  - name: "Russian invasion of Ukraine"
+    start: "2022-01-15"
+    end: "2022-04-30"
+    markers:
+      - ["2022-02-24", "Invasion begins"]
+  - name: "Red Sea shipping attacks"
+    start: "2023-10-01"
+    end: "2024-03-31"
+    markers:
+      - ["2023-11-19", "Galaxy Leader seized"]
+      - ["2023-12-18", "Prosperity Guardian announced"]
+      - ["2024-01-12", "US/UK strikes in Yemen"]
+  - name: "Israel-Iran war (June 2025)"
+    start: "2025-05-15"
+    end: "2025-07-31"
+    markers:
+      - ["2025-06-13", "Israeli strikes on Iran"]
+      - ["2025-06-22", "US strikes Iranian sites"]
+      - ["2025-06-24", "Ceasefire"]
+  - name: "Iran war and Hormuz disruption (2026)"
+    start: "2026-02-01"
+    end: "2026-05-31"
+    markers:
+      - ["2026-02-28", "US-Israeli strikes on Iran"]
+      - ["2026-04-08", "Two-week ceasefire"]
+
+output:
+  figures_dir: results/figures
+  tables_dir: results/tables
+  summary_path: results/research_summary.md
+  dpi: 200
+  svg: true
