@@ -22,6 +22,34 @@ Iran on 28 February. Brent rose from 71 to 138 USD/bbl by 7 April.*
 
 ---
 
+## Data foundation first: weekly log changes
+
+Before testing any trading rule, the data should show *by eye* whether tanker traffic and oil prices
+move together. `python explore_weekly.py` builds a weekly panel and writes the charts to
+`results/figures/weekly/` and a check report to [`results/weekly_data_check.md`](results/weekly_data_check.md).
+The dashboard page *Weekly data foundation* shows the same data interactively, with zoom and series toggles.
+
+* **Week:** Saturday to Friday. Tanker traffic = sum of the 7 daily transits. Oil = last close of the
+  week, normally Friday, so both weekly changes cover the same 7 days.
+* **Weekly log change:** $\Delta \log x_t = \log(x_t / x_{t-1})$. It is unit-free, so transit counts and
+  USD prices share one axis. Weekly log changes add up to the total change.
+* **Quality flags:** incomplete first and last weeks are dropped. Weeks with fewer than 50 transits are
+  flagged, because a change of a few ships there moves the log change a lot. This applies to Hormuz from
+  March 2026.
+
+![Weekly log changes](results/figures/weekly/w2_log_changes_hormuz_brent.png)
+
+![Weekly scatter](results/figures/weekly/w3_scatter_brent.png)
+
+What the weekly view shows:
+
+* **Hormuz, 2019 to 2025:** tanker counts move about twice as much per week as Brent (standard
+  deviation 0.13 vs 0.06). The weekly changes are uncorrelated, both in the same week (r = 0.01) and with
+  the following week's oil move (r = -0.07).
+* **Bab el-Mandeb:** the same picture, r between -0.09 and +0.03.
+* **2026:** the clear joint move is the war week (tanker transits -88 %, Brent +34 % in the week to 6 March 2026).
+  After that, Hormuz counts are too small to carry weekly information.
+
 ## 1. Key findings
 
 All numbers come from `python run_research.py` (full output in [`results/research_summary.md`](results/research_summary.md)).
@@ -308,17 +336,23 @@ the tables to `results/tables/` (CSV) and `results/research_summary.md`. Use `py
 to re-download.
 
 ```bash
+python explore_weekly.py
+```
+
+This builds the weekly data foundation (log-change charts, scatter plots, data checks).
+
+```bash
 streamlit run app.py
 ```
 
-The dashboard has four pages: market overview, volatility and correlation, strategy backtest and robustness.
+The dashboard has five pages: weekly data foundation, market overview, volatility and correlation, strategy backtest and robustness.
 Every calculation calls the same `src/` functions as the pipeline.
 
 ```bash
 pytest
 ```
 
-The suite has 42 tests on small, hand-checkable datasets. They cover rolling volatility, Z-scores, crossings,
+The suite has 48 tests on small, hand-checkable datasets. They cover rolling volatility, Z-scores, crossings,
 position shifting, look-ahead guards, costs, equity, drawdown, Sharpe, missing data, zero and negative prices,
 and the no-trade case. They need no network access, and a GitHub Actions workflow is configured to run them on
 Linux, macOS and Windows with Python 3.11 and 3.13.
@@ -331,6 +365,7 @@ The notebooks in `notebooks/` walk through the same analysis step by step.
 maritime-flow-alpha/
 ├── config.yaml              every parameter, split and event date
 ├── run_research.py          end-to-end pipeline
+├── explore_weekly.py        weekly data foundation: log changes, scatter plots, checks
 ├── app.py                   Streamlit dashboard (presentation only)
 ├── src/
 │   ├── data_loader.py       downloads, caching, metadata, manual fallback
@@ -340,6 +375,7 @@ maritime-flow-alpha/
 │   ├── strategies.py        signal rules A, B, C
 │   ├── backtest.py          vectorized engine, trade extraction
 │   ├── metrics.py           performance metrics
+│   ├── weekly.py            weekly aggregation, log changes, robust scaling, data checks
 │   ├── robustness.py        splits, grids, sensitivities, regime analysis
 │   └── visualization.py     matplotlib figures
 ├── tests/                   pytest suite

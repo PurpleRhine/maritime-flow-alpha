@@ -20,6 +20,7 @@ from src.data_loader import load_all
 from src.metrics import annual_returns, performance_table
 from src.preprocessing import build_datasets
 from src.strategies import STRATEGY_NAMES, StrategyParams, build_strategy_frame, warmup_end
+from src.weekly import build_weekly_panel, data_checks, largest_moves, robust_standardize
 from src.visualization import (BENCHMARK_COLORS, BENCHMARK_LABELS, INK, REGION_COLORS, REGION_LABELS,
                                STRATEGY_COLORS, STRATEGY_LABELS, normalize_to_100)
 
@@ -52,7 +53,7 @@ traffic, prices = datasets["traffic"], datasets["prices"]
 measure = config["traffic"]["measure"]
 
 st.sidebar.title("Maritime Flow Alpha")
-page = st.sidebar.radio("Page", ["Market overview", "Volatility and correlation", "Strategy backtest",
+page = st.sidebar.radio("Page", ["Weekly data foundation", "Market overview", "Volatility and correlation", "Strategy backtest",
                                  "Robustness analysis"])
 st.sidebar.caption("Spot-price results are theoretical (FRED spot assessments are not tradable). "
                    "Maritime data enter signals only after their weekly publication.")
@@ -74,8 +75,86 @@ def fmt(table: pd.DataFrame) -> pd.DataFrame:
     return view
 
 
+# ---------------------------------------------------------------------------- Weekly data foundation
+if page == "Weekly data foundation":
+    st.header("Weekly data foundation")
+    st.caption("Week = Saturday to Friday. Tanker = sum of the 7 daily transits; oil = last close of the week "
+               "(Friday close to Friday close covers the same 7 days). Log change: +0.10 = +10.5 %, -0.10 = -9.5 %.")
+    c = st.columns(4)
+    region = c[0].selectbox("Chokepoint", regions, format_func=REGION_LABELS.get)
+    benchmark = c[1].selectbox("Benchmark", benchmarks, format_func=BENCHMARK_LABELS.get)
+    weekly_measure = c[2].selectbox("Tanker measure", ["n_tanker", "capacity_tanker"],
+                                    format_func={"n_tanker": "Transit count", "capacity_tanker": "Est. tonnage"}.get)
+    scaling = c[3].radio("Scale", ["Raw log change", "Robust-standardized"], horizontal=False)
+    panel = build_weekly_panel(traffic[f"{region}_{weekly_measure}"], prices[benchmark],
+                               low_count_threshold=50 if weekly_measure == "n_tanker" else 0)
+    c = st.columns([3, 1, 1])
+    first, last = panel.index.min().date(), panel.index.max().date()
+    window = c[0].slider("Weeks shown", min_value=first, max_value=last, value=(first, last), format="YYYY-MM")
+    show_tanker = c[1].checkbox("Tanker", value=True)
+    show_oil = c[2].checkbox("Oil", value=True)
+    view = panel.loc[str(window[0]):str(window[1])]
+    scale = robust_standardize if scaling.startswith("Robust") else (lambda x: x)
+
+    fig = go.Figure()
+    for week_end in view.index[view["low_count"]]:
+        fig.add_vrect(x0=week_end - pd.Timedelta(days=6), x1=week_end, fillcolor="#efefef", line_width=0, layer="below")
+    if show_tanker:
+        fig.add_trace(go.Scatter(x=view.index, y=scale(panel["dlog_tanker"]).loc[view.index], name=f"{REGION_LABELS[region]} tankers",
+                                 line=dict(color=REGION_COLORS[region], width=1.6),
+                                 customdata=view[["transits"]], hovertemplate="%{y:.3f} (%{customdata[0]:,.0f} this week)"))
+    if show_oil:
+        fig.add_trace(go.Scatter(x=view.index, y=scale(panel["dlog_oil"]).loc[view.index], name=BENCHMARK_LABELS[benchmark],
+                                 line=dict(color=INK, width=1.6),
+                                 customdata=view[["close"]], hovertemplate="%{y:.3f} (close %{customdata[0]:.2f})"))
+    fig.update_layout(height=460, title="Weekly log changes (grey weeks: < 50 transits, mostly counting noise)",
+                      yaxis_title="Robust std. deviations" if scaling.startswith("Robust") else "Log change", **LAYOUT)
+    st.plotly_chart(fig, width="stretch")
+
+    fig = go.Figure()
+    base = view.index[0]
+    if show_tanker:
+        cum = view["dlog_tanker"].fillna(0).cumsum() - view["dlog_tanker"].fillna(0).iloc[0]
+        fig.add_trace(go.Scatter(x=view.index, y=cum, name=f"{REGION_LABELS[region]} tankers",
+                                 line=dict(color=REGION_COLORS[region], width=2)))
+    if show_oil:
+        cum = view["dlog_oil"].fillna(0).cumsum() - view["dlog_oil"].fillna(0).iloc[0]
+        fig.add_trace(go.Scatter(x=view.index, y=cum, name=BENCHMARK_LABELS[benchmark], line=dict(color=INK, width=2)))
+    fig.update_layout(height=380, title=f"Accumulated log change since {base:%d %b %Y} (+0.69 = doubled, -0.69 = halved)",
+                      yaxis_title="Cumulative log change", **LAYOUT)
+    st.plotly_chart(fig, width="stretch")
+
+    c1, c2 = st.columns([1, 2])
+    lag = c1.select_slider("Oil change measured ... weeks later", options=[0, 1, 2, 3, 4], value=0)
+    exclude_low = c1.checkbox("Hide weeks with < 50 transits", value=True)
+    data = pd.DataFrame({"x": view["dlog_tanker"], "y": panel["dlog_oil"].shift(-lag).loc[view.index],
+                         "low": view["low_count"]}).dropna()
+    if exclude_low:
+        data = data[~data["low"].astype(bool)]
+    r = data["x"].corr(data["y"]) if len(data) > 2 else float("nan")
+    c1.metric("Correlation r", f"{r:.2f}", help="About +-0.10 is indistinguishable from zero with ~400 weeks.")
+    c1.metric("Weeks", f"{len(data)}")
+    fig = go.Figure(go.Scatter(x=data["x"], y=data["y"], mode="markers", text=data.index.strftime("%d %b %Y"),
+                               marker=dict(color=REGION_COLORS[region], size=7, opacity=0.6),
+                               hovertemplate="week to %{text}<br>tanker %{x:.3f}<br>oil %{y:.3f}<extra></extra>"))
+    fig.update_layout(height=420, xaxis_title="Tanker weekly log change", yaxis_title=f"{BENCHMARK_LABELS[benchmark]} weekly log change",
+                      title="One dot per week: a tilted cloud would mean a relationship",
+                      **{k: v for k, v in LAYOUT.items() if k != "hovermode"})
+    c2.plotly_chart(fig, width="stretch")
+
+    st.subheader("Data checks")
+    checks = data_checks(panel, traffic[f"{region}_{weekly_measure}"], prices[benchmark])
+    st.dataframe(pd.Series(checks, name="value").astype(str), width="stretch")
+    c1, c2 = st.columns(2)
+    c1.write("Largest weekly tanker moves")
+    c1.dataframe(largest_moves(panel, "dlog_tanker").round(3), width="stretch")
+    c2.write("Largest weekly oil moves")
+    c2.dataframe(largest_moves(panel, "dlog_oil").round(3), width="stretch")
+    st.download_button("Download weekly data (CSV)", panel.to_csv().encode("utf-8"),
+                       file_name=f"weekly_{region}_{benchmark}.csv", mime="text/csv")
+
 # ------------------------------------------------------------------------------------ Market overview
-if page == "Market overview":
+elif page == "Market overview":
     st.header("Market overview")
     c1, c2, c3 = st.columns([2, 2, 1])
     date_range = c1.date_input("Date range", (traffic.index.min().date(), traffic.index.max().date()),

@@ -479,3 +479,114 @@ def plot_sensitivity_lines(panels: dict[str, pd.DataFrame], title: str, ylabel: 
     fig.suptitle(title, x=0.0, ha="left", fontsize=13, fontweight="bold")
     fig.tight_layout()
     return fig
+
+
+# --------------------------------------------------------------------------- weekly data foundation
+
+def _shade_weeks(ax, mask: pd.Series, label: str | None = None) -> None:
+    """Shade the Saturday-Friday span of every flagged week."""
+    first = True
+    for week_end in mask.index[mask.fillna(False).astype(bool)]:
+        ax.axvspan(week_end - pd.Timedelta(days=6), week_end, color=SHADE, linewidth=0, zorder=0,
+                   label=label if first else None)
+        first = False
+
+
+def plot_weekly_log_index(panels: dict[str, pd.DataFrame], benchmark: str) -> plt.Figure:
+    """Cumulative weekly log changes of tanker transits and oil price on one axis (log points)."""
+    fig, axes = plt.subplots(len(panels), 1, figsize=(11, 3.4 * len(panels)), sharex=True, squeeze=False)
+    for ax, (region, panel) in zip(axes[:, 0], panels.items()):
+        ax.plot(panel.index, panel["cum_log_tanker"], color=REGION_COLORS[region], linewidth=1.6,
+                label=f"{REGION_LABELS[region]} tanker transits")
+        ax.plot(panel.index, panel["cum_log_oil"], color=INK, linewidth=1.3, label=f"{BENCHMARK_LABELS[benchmark]} price")
+        ax.axhline(0, color=INK_SECONDARY, linewidth=0.6)
+        ax.set_ylabel("Cumulative log change")
+        ax.set_title(REGION_LABELS[region], fontsize=10)
+        ax.legend(loc="lower left", ncols=2)
+        _date_axis(ax)
+    fig.suptitle("Weekly log changes, accumulated since the first week (0 = start level)", x=0.0, ha="left",
+                 fontsize=13, fontweight="bold")
+    fig.tight_layout()
+    _source(fig, "log(x_t / x_0): +0.69 = doubled, -0.69 = halved. Weeks Saturday-Friday; tanker = weekly sum, "
+                 "oil = last close of the week.")
+    return fig
+
+
+def _clipped_line(ax, series: pd.Series, limit: float, color: str, label: str) -> int:
+    """Plot a line clipped to +-limit and mark clipped weeks with a triangle at the edge."""
+    ax.plot(series.index, series.clip(-limit, limit), color=color, linewidth=1.0, label=label)
+    high, low = series[series > limit], series[series < -limit]
+    ax.scatter(high.index, [limit * 0.97] * len(high), marker="^", s=18, color=color, zorder=3)
+    ax.scatter(low.index, [-limit * 0.97] * len(low), marker="v", s=18, color=color, zorder=3)
+    return len(high) + len(low)
+
+
+def plot_weekly_log_changes(panel: pd.DataFrame, region: str, benchmark: str, raw_limit: float = 0.6,
+                            z_limit: float = 6.0) -> plt.Figure:
+    """Weekly log changes overlaid: raw (common scale) and robustly standardized.
+
+    Values beyond the axis limits are drawn at the edge as triangles, so normal weeks stay readable.
+    """
+    from .weekly import robust_standardize
+
+    fig, axes = plt.subplots(2, 1, figsize=(11, 6.6), sharex=True)
+    for ax, scaled in zip(axes, (False, True)):
+        tanker = robust_standardize(panel["dlog_tanker"]) if scaled else panel["dlog_tanker"]
+        oil = robust_standardize(panel["dlog_oil"]) if scaled else panel["dlog_oil"]
+        limit = z_limit if scaled else raw_limit
+        _shade_weeks(ax, panel["low_count"], label="< 50 transits per week (counting noise)")
+        clipped = _clipped_line(ax, tanker, limit, REGION_COLORS[region], f"{REGION_LABELS[region]} tanker transits")
+        clipped += _clipped_line(ax, oil, limit, INK, f"{BENCHMARK_LABELS[benchmark]} price")
+        ax.set_ylim(-limit, limit)
+        ax.axhline(0, color=INK_SECONDARY, linewidth=0.6)
+        ax.set_ylabel("Robust std. deviations" if scaled else "Weekly log change")
+        title = ("Robust-standardized: each series divided by 1.48 x its median absolute deviation" if scaled
+                 else "Raw log changes on a common scale")
+        if clipped:
+            title += f"  ({clipped} weeks beyond the axis, shown as triangles)"
+        ax.set_title(title, fontsize=10)
+        _date_axis(ax)
+    axes[0].legend(loc="lower left", ncols=3, fontsize=8)
+    fig.suptitle(f"Weekly log changes: {REGION_LABELS[region]} tankers vs {BENCHMARK_LABELS[benchmark]}",
+                 x=0.0, ha="left", fontsize=13, fontweight="bold")
+    fig.tight_layout()
+    return fig
+
+
+def plot_weekly_scatter(panels: dict[str, pd.DataFrame], benchmark: str) -> plt.Figure:
+    """Tanker log change vs oil log change in the same week and in the following week."""
+    fig, axes = plt.subplots(len(panels), 2, figsize=(11, 4.6 * len(panels)), squeeze=False)
+    for row, (region, panel) in enumerate(panels.items()):
+        for col, shift in enumerate((0, -1)):
+            ax = axes[row, col]
+            data = pd.DataFrame({"x": panel["dlog_tanker"], "y": panel["dlog_oil"].shift(shift),
+                                 "low": panel["low_count"]}).dropna()
+            normal, low = data[~data["low"].astype(bool)], data[data["low"].astype(bool)]
+            ax.scatter(normal["x"], normal["y"], s=14, color=REGION_COLORS[region], alpha=0.55, linewidth=0,
+                       label=f"normal weeks (n={len(normal)})")
+            if len(low):
+                ax.scatter(low["x"], low["y"], s=22, facecolor="none", edgecolor=INK_SECONDARY, linewidth=0.8,
+                           label=f"< 50 transits (n={len(low)})")
+            ax.axhline(0, color=INK_SECONDARY, linewidth=0.6)
+            ax.axvline(0, color=INK_SECONDARY, linewidth=0.6)
+            # Axis fitted to the normal weeks; extreme low-count weeks would otherwise squash the cloud.
+            x_limit = max(normal["x"].abs().max(), 0.1) * 1.15
+            outside = int((data["x"].abs() > x_limit).sum())
+            ax.set_xlim(-x_limit, x_limit)
+            if outside:
+                ax.text(0.98, 0.03 + 0.1, f"{outside} low-count weeks outside view", transform=ax.transAxes,
+                        ha="right", fontsize=7.5, color=INK_SECONDARY)
+            r_all, r_normal = data["x"].corr(data["y"]), normal["x"].corr(normal["y"])
+            ax.text(0.02, 0.97, f"r = {r_all:.2f} (all)\nr = {r_normal:.2f} (normal weeks)", transform=ax.transAxes,
+                    va="top", fontsize=8.5, color=INK, bbox={"facecolor": SURFACE, "edgecolor": "none", "alpha": 0.85})
+            when = "same week" if shift == 0 else "following week"
+            ax.set_title(f"{REGION_LABELS[region]}: oil change in the {when}", fontsize=10)
+            ax.set_xlabel("Tanker transits, weekly log change")
+            ax.set_ylabel(f"{BENCHMARK_LABELS[benchmark]}, weekly log change")
+            ax.legend(loc="lower right", fontsize=7.5)
+    fig.suptitle("Do tanker changes and oil price changes line up week by week?", x=0.0, ha="left",
+                 fontsize=13, fontweight="bold")
+    fig.tight_layout()
+    _source(fig, "Each dot is one week (Saturday-Friday). A usable relationship would show as a tilted cloud; "
+                 "a round cloud means no linear relationship.")
+    return fig

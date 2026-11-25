@@ -1,0 +1,13 @@
+pair,sample,weeks,std tanker,std oil,corr same week,corr oil next week
+Strait of Hormuz / Brent,2019-2026,410,0.305052,0.0651199,-0.107834,-0.195248
+Strait of Hormuz / Brent,2019-2025,363,0.128813,0.0590297,0.00459774,-0.0666775
+Strait of Hormuz / Brent,normal weeks only,375,0.155127,0.0588924,-0.0667934,-0.0710145
+Strait of Hormuz / WTI,2019-2026,410,0.305052,0.0736808,-0.104877,-0.120935
+Strait of Hormuz / WTI,2019-2025,363,0.128813,0.0712236,0.0537812,-0.077331
+Strait of Hormuz / WTI,normal weeks only,375,0.155127,0.0706039,-0.00933558,-0.0689351
+Bab el-Mandeb / Brent,2019-2026,410,0.140161,0.0651199,-0.0552403,0.0245917
+Bab el-Mandeb / Brent,2019-2025,363,0.137075,0.0590297,-0.0663136,0.0179984
+Bab el-Mandeb / Brent,normal weeks only,409,0.140199,0.0651968,-0.0548851,0.0244373
+Bab el-Mandeb / WTI,2019-2026,410,0.140161,0.0736808,-0.0853919,0.0304294
+Bab el-Mandeb / WTI,2019-2025,363,0.137075,0.0712236,-0.0730396,0.0187452
+Bab el-Mandeb / WTI,normal weeks only,409,0.140199,0.073771,-0.085462,0.0284019
