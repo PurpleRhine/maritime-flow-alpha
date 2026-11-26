@@ -402,7 +402,7 @@ def plot_equity_curves(results: dict[str, pd.DataFrame], splits: dict, title: st
     ax.legend(loc="upper left", ncols=5, fontsize=8)
     _date_axis(ax)
     fig.tight_layout()
-    _source(fig, "Theoretical spot-price backtest, 5 bp per unit turnover, weekly-release data availability.")
+    _source(fig, "Theoretical spot-price backtest: 5 bp per unit turnover, weekly-release data availability, fill at the next close.")
     return fig
 
 

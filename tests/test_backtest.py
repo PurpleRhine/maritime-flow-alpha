@@ -12,7 +12,7 @@ def idx(n):
 def test_position_is_shifted_by_execution_delay():
     signal = pd.Series([1.0, 0.0, 1.0, 1.0, 0.0], index=idx(5))
     returns = pd.Series([0.10, 0.20, -0.10, 0.05, 0.30], index=idx(5))
-    result = run_backtest(signal, returns, cost_bps=0)
+    result = run_backtest(signal, returns, cost_bps=0, execution_delay=1)
     assert list(result["position"]) == [0, 1, 0, 1, 1]
     assert list(result["gross_return"]) == pytest.approx([0, 0.20, 0, 0.05, 0.30])
 
@@ -41,7 +41,7 @@ def test_future_returns_do_not_change_past_results():
 def test_transaction_costs_from_turnover():
     signal = pd.Series([1.0, 1.0, 0.0, 0.0], index=idx(4))
     returns = pd.Series([0.0, 0.0, 0.0, 0.0], index=idx(4))
-    result = run_backtest(signal, returns, cost_bps=10)
+    result = run_backtest(signal, returns, cost_bps=10, execution_delay=1)
     # positions: 0, 1, 1, 0 -> turnover 0, 1, 0, 1 -> cost 10 bp twice
     assert list(result["turnover"]) == [0, 1, 0, 1]
     assert result["cost"].sum() == pytest.approx(0.002)
@@ -51,14 +51,14 @@ def test_transaction_costs_from_turnover():
 def test_long_short_flip_costs_two_units():
     signal = pd.Series([1.0, -1.0, -1.0], index=idx(3))
     returns = pd.Series([0.0, 0.0, 0.0], index=idx(3))
-    result = run_backtest(signal, returns, cost_bps=5)
+    result = run_backtest(signal, returns, cost_bps=5, execution_delay=1)
     assert list(result["turnover"]) == [0, 1, 2]
 
 
 def test_equity_curve_compounds_net_returns():
     signal = pd.Series([1.0, 1.0, 1.0], index=idx(3))
     returns = pd.Series([0.0, 0.10, -0.05], index=idx(3))
-    result = run_backtest(signal, returns, cost_bps=0, initial_capital=1000)
+    result = run_backtest(signal, returns, cost_bps=0, initial_capital=1000, execution_delay=1)
     assert list(result["equity"]) == pytest.approx([1000, 1100, 1045])
     assert result["drawdown"].iloc[-1] == pytest.approx(1045 / 1100 - 1)
 
@@ -99,9 +99,18 @@ def test_no_trade_scenario():
 def test_trade_extraction_with_open_trade():
     signal = pd.Series([1.0, 1.0, 0.0, 0.0, 1.0, 1.0], index=idx(6))
     returns = pd.Series([0.0, 0.10, 0.10, 0.0, 0.0, -0.10], index=idx(6))
-    trades = extract_trades(run_backtest(signal, returns, cost_bps=0))
+    trades = extract_trades(run_backtest(signal, returns, cost_bps=0, execution_delay=1))
     assert len(trades) == 2
     first, second = trades.iloc[0], trades.iloc[1]
     assert first["complete"] and first["holding_days"] == 2
     assert first["return"] == pytest.approx(1.1 * 1.1 - 1)
     assert not second["complete"] and second["return"] == pytest.approx(-0.10)
+
+
+def test_default_delay_fills_at_next_close():
+    signal = pd.Series([1.0, 0.0, 0.0, 0.0], index=idx(4))
+    returns = pd.Series([0.0, 0.0, 0.10, 0.0], index=idx(4))
+    result = run_backtest(signal, returns, cost_bps=0)
+    # Signal at close of day 0, filled at close of day 1, earns day 2's return.
+    assert list(result["position"]) == [0, 0, 1, 0]
+    assert result["equity"].iloc[-1] == pytest.approx(11_000)

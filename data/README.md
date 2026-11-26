@@ -60,7 +60,8 @@ switches every calculation to the tonnage estimate.
   methodology changes. Only the current vintage is available, so the historical results are **not
   point-in-time verified**.
 * FRED/EIA spot prices are published with a short lag and are occasionally revised. Backtests assume the close of day *t* is known when the signal for day *t* is formed and,
-  with the default `execution_delay: 1`, earn returns from day *t+1*.
+  with the default `execution_delay: 2`, are filled at the close of day *t+1* and earn returns from day *t+2*.
+  `execution_delay: 1` (fill at the same close) is reported only as an optimistic sensitivity case.
 
 ## Anomalies handled explicitly
 

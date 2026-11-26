@@ -50,6 +50,22 @@ Tanker data may lead prices. Brent, the seaborne benchmark, should react more th
 All data are downloaded automatically and cached. [`data/README.md`](data/README.md) documents the verified schema,
 licences and the manual fallback for each source.
 
+**Data provenance.** All series are real observations downloaded from the original sources. Nothing is
+synthetic or simulated. The analysis in this repository uses the following vintage:
+
+| Raw file | Retrieved (UTC) | Coverage | SHA-256 (first 16 characters) |
+|---|---|---|---|
+| `portwatch_chokepoints.csv` | 2026-11-25 21:13 | 2019-01-01 to 2026-11-22 | `58b89e4b955fd834` |
+| `fred_DCOILBRENTEU.csv` | 2026-11-25 21:15 | to 2026-11-24 | `dd47c124a88765a6` |
+| `fred_DCOILWTICO.csv` | 2026-11-25 21:15 | to 2026-11-24 | `44e1fa56d9583b71` |
+| `gpr_daily.xls` | 2026-11-25 21:19 | to 2026-11-23 | `65e2da878d91ecd8` |
+
+Full checksums, source URLs and row counts are in [`results/tables/data_sources.csv`](results/tables/data_sources.csv).
+Raw files are not committed (licence terms), but the derived weekly panels are
+([`results/tables/weekly/`](results/tables/weekly/)), so every weekly number can be checked without downloading.
+`python run_research.py --refresh` downloads the data again from the original sources. A new download will have a
+different checksum, because PortWatch adds new weeks and may revise history.
+
 **What the tanker data are, and are not.** PortWatch counts every tanker crossing the chokepoint boundary
 (crude, product and chemical tankers together). It does **not** publish transit direction or whether a ship
 is laden, so a count is a *proxy* for oil flows, not a barrel measure. A supertanker (about 2 million barrels) counts the
@@ -170,37 +186,70 @@ Statistically, the relationship to tanker counts is otherwise almost identical f
 
 ## 4. Results that look interesting but carry little information
 
-The repository also contains a full daily analysis and three backtested strategies. These are kept for
-completeness and because *why* they fail is instructive.
+The repository also contains a daily analysis and three rule-based strategies. **The strategies are exploratory
+baselines.** They were not derived from a market mechanism; they test whether the patterns in the data translate
+mechanically into positions. They are kept because *why* they fail is instructive. The correct conclusion is
+**"no robust edge demonstrated"**, not "no edge exists".
 
 | Result | Looks like | Why it is weak |
 |---|---|---|
 | Daily lead-lag heatmap ([figure](results/figures/08_lead_lag_heatmap.png)): Hormuz volatility vs Brent volatility peaks at a lag of 26 days, ρ = 0.16 | Tankers lead oil by about a month | Rolling volatilities are highly persistent: 1,900 observations carry only about 360 independent ones (Bartlett's $n_\text{eff}$). The adjusted p-value is 0.34, and the peak comes from the single 2026 episode. |
 | Volatility co-movement in high geopolitical-risk weeks: 0.30 vs -0.03 (adjusted p = 0.006) | Signal works when risk is high | Falls to 0.16 (p = 0.11) without 2026. One episode, not a regularity. |
 | Level correlation Hormuz vs Brent before 2026: r = 0.48 | Strong relationship | Two trending series. Only about 40 effective observations, and the sign flips in 2026 (section 3.4). |
-| Strategy B Sharpe ratio 0.60 with a one-day data lag | Tradable momentum | With the realistic weekly publication it is -0.18. The edge, if any, disappears before the data are available. |
-| Strategy A with a 7-day volatility and 30-day Z-score window: Sharpe 1.24 in 2019-2022 | Strong strategy | -0.09 in 2023-2024. A best cell picked from a 20-cell grid, i.e. overfitting ([figure](results/figures/14_parameter_sensitivity.png)). |
-| Bab el-Mandeb / WTI, Strategy A: Sharpe 0.46 vs buy-and-hold 0.37 | Beats the market | Best of 12 strategy/market combinations, within one standard error (about 0.36) of buy-and-hold. This is what multiple testing produces by chance. |
+| Bab el-Mandeb, Strategy C: Sharpe 0.96 (WTI) and 0.72 (Brent) vs buy-and-hold 0.36 / 0.34, above buy-and-hold in all three periods | A working strategy | Fragile and most likely a calendar artifact, see below. |
+| Strategy A with a 5-day volatility and 30-day Z-score window: Sharpe 1.16 in 2019-2022 | Strong strategy | -0.36 in 2023-2024. A best cell picked from a 20-cell grid, i.e. overfitting ([figure](results/figures/14_parameter_sensitivity.png)). |
 
-**The backtests in brief** (Hormuz signals, Brent spot, 5 bp costs, weekly data release, 2019-05 to 2026-11):
+**Why the Bab el-Mandeb result is not trusted.** Three checks speak against a real effect:
+
+1. **It depends on one day of execution timing.** For WTI, the Sharpe ratio is 0.41 when filling at the signal's own
+   close, 0.96 at the next close (the default) and 0.31 a day later. A genuine signal derived from weekly data
+   should not swing like this over a single trading day.
+2. **Most position changes take effect on the same weekday.** Because the data arrive in a weekly release,
+   about two thirds of position changes fall on Thursdays. The execution delay therefore decides whether each
+   Wednesday's return is earned under the old or the new position. Wednesday is when the EIA publishes its
+   weekly inventory report. That is a likely calendar artifact; it has not been tested separately.
+3. **Fresher data make it worse.** With a one-day publication lag instead of a weekly release, the Sharpe ratio
+   falls from 0.96 to 0.11. Real information should become more valuable when it arrives earlier, not less.
+
+Across all four markets, three strategies and three periods, a strategy beats buy-and-hold on Sharpe in 19 of
+36 cells. This is roughly what chance alone produces, and 14 of the 19 are Bab el-Mandeb cells, i.e. the fragile case above.
+
+**The backtests in brief** (Hormuz signals, Brent spot, 5 bp costs, weekly data release, filled at the next close,
+2019-05 to 2026-11):
 
 | Strategy | Rule | Sharpe | Total return | Max drawdown |
 |---|---|---|---|---|
-| A: Volatility crossover | long while tanker volatility (Z) > oil volatility (Z) | -0.13 | -44.8 % | -77.8 % |
-| B: Flow momentum | long while 7-day transits < 30-day average | -0.18 | -63.1 % | -76.3 % |
-| C: Combined | A and B | -0.69 | -70.0 % | -74.8 % |
+| A: Volatility crossover | long while tanker volatility (Z) > oil volatility (Z) | -0.23 | -57.2 % | -77.1 % |
+| B: Flow momentum | long while 7-day transits < 30-day average | 0.12 | -16.2 % | -65.9 % |
+| C: Combined | A and B | -0.58 | -68.0 % | -76.6 % |
 | Buy & hold | | 0.34 | +25.3 % | -87.5 % |
+
+Each Sharpe ratio has a standard error of about 0.36.
 
 ![Equity curves](results/figures/11_equity_curves.png)
 
-Why the strategies fail, in order of importance:
+**Execution assumption.** Signals use the close of day $t$. The default fills at the close of day $t+1$
+(`execution_delay: 2`), because a signal computed from a closing price cannot be traded at that same close.
+Filling at the same close is reported only as an optimistic sensitivity case. Delays of 1 to 10 days are in
+`results/tables/sensitivity_execution_delay.csv`.
+
+Why the strategies fail on the primary market, in order of importance:
 
 1. **No relationship in normal times** (section 3.2). A rule that trades every week mostly trades noise.
 2. **The price moves before the data are available.** In March 2026, Brent rose 8 % on the first trading day.
-   The first weekly release that moved Strategy B arrived on 10 March, at about 90 USD.
+   The first weekly release that moved Strategy B arrived on Tuesday 10 March and was filled on 11 March, at about 91 USD.
 3. **The relationship changes sign between regimes** (section 3.4), so no fixed rule fits both.
 4. **One real event.** About 7.5 years of data give a Sharpe-ratio standard error of about 0.36. A small genuine
    edge could not be distinguished from zero.
+5. **Spot prices are not tradable.** A futures or ETF backtest with roll rules is the most important missing
+   extension (section 8).
+
+**Why daily and weekly numbers differ.** Daily correlations between tanker changes and oil returns are close to
+zero (-0.03 to +0.02). The weekly Hormuz-Brent correlation over the full sample is more negative (-0.11, next
+week -0.20). This is not a contradiction. Daily transit changes are almost pure counting noise. Weekly
+aggregation averages much of it out, and the few crisis weeks with huge moves then dominate the full-sample
+number. Before 2026 both frequencies give values close to zero. So a link exists only in the crisis regime, and
+it becomes more visible the more of the counting noise is averaged away.
 
 All strategy, robustness and sensitivity results are in [`results/research_summary.md`](results/research_summary.md)
 and [`results/tables/`](results/tables/).
@@ -264,6 +313,7 @@ positioning and the GPR index.
 | Weekly log changes | Unit-free, so counts and prices are comparable. Additive over time. Robust to the daily noise in counts. |
 | Saturday-to-Friday weeks, Friday close | Tanker sum and price change cover the same 7 days. |
 | Robust standardization (1.4826 × MAD) | The ordinary standard deviation is inflated by the 2026 crisis and would flatten every other week in the charts. |
+| Fill at the next close (`execution_delay: 2`) | A signal computed from a closing price cannot be traded at that same close. |
 | Weekly publication lag in backtests | PortWatch updates weekly; at retrieval (a Wednesday) the latest data were from the previous Sunday. |
 | Effective sample size (Bartlett) | Persistent series give far fewer independent observations than their length suggests. Naive p-values would overstate significance. |
 | Negative WTI (20 April 2020) | No percentage return is defined through a negative price. That day is excluded, and the next return is measured from the last positive price, so the crash is not skipped. |
@@ -309,7 +359,7 @@ lag selector for the scatter.
 pytest
 ```
 
-48 tests on small, hand-checkable datasets, run by GitHub Actions on Linux, macOS and Windows.
+49 tests on small, hand-checkable datasets, run by GitHub Actions on Linux, macOS and Windows.
 
 On Windows, use `py` instead of `python`, and `py -m streamlit run app.py` if `streamlit` is not on the PATH.
 

@@ -1,14 +1,14 @@
-# Research summary (generated 2026-11-25)
+# Research summary (generated 2026-11-26)
 
 All numbers below are produced by `python run_research.py` from the cached raw data. Spot-price backtests are theoretical (FRED spot assessments are not directly tradable).
 
 ## Key results
 
-- Primary pair Strait of Hormuz / Brent, full period: Sharpe A -0.13, B -0.18, C -0.69 vs buy-and-hold 0.34 (SE about 0.36).
-- Strategy Sharpe above buy-and-hold in 13 of 36 pair x split x strategy cells.
+- Primary pair Strait of Hormuz / Brent, full period: Sharpe A -0.23, B 0.12, C -0.58 vs buy-and-hold 0.34 (SE about 0.36).
+- Strategy Sharpe above buy-and-hold in 19 of 36 pair x split x strategy cells.
 - Same-day correlation of tanker flow changes and oil returns ranges from -0.030 to 0.021 across the four pairs.
-- Best development cell for Strategy A (vol 7, Z 30): Sharpe 1.24 in development, -0.09 in validation.
-- Strategy B Sharpe with weekly-release data -0.18 vs 0.60 with an optimistic 1d lag.
+- Best development cell for Strategy A (vol 5, Z 30): Sharpe 1.16 in development, -0.36 in validation.
+- Strategy B Sharpe with weekly-release data 0.12 vs 0.36 with an optimistic 1d lag.
 
 ## Data
 
@@ -23,15 +23,24 @@ All numbers below are produced by `python run_research.py` from the cached raw d
 | prices_brent                  | trading day  | 2019-01-02 | 2026-11-24 |           2003 |        57 |             0 |              0 |
 | prices_wti                    | trading day  | 2019-01-02 | 2026-11-24 |           1976 |        84 |             0 |              1 |
 
+Raw-data vintage (SHA-256 of the cached raw files; a later download can differ because PortWatch adds weeks and may revise history):
+
+| file                      | retrieved_utc             | coverage                 | sha256              |
+|:--------------------------|:--------------------------|:-------------------------|:--------------------|
+| portwatch_chokepoints.csv | 2026-11-25T21:13:04+00:00 | 2019-01-01 to 2026-11-22 | 58b89e4b955fd834... |
+| fred_DCOILBRENTEU.csv     | 2026-11-25T21:15:21+00:00 | 1987-05-20 to 2026-11-24 | dd47c124a88765a6... |
+| fred_DCOILWTICO.csv       | 2026-11-25T21:15:22+00:00 | 1986-01-02 to 2026-11-24 | 44e1fa56d9583b71... |
+| gpr_daily.xls             | 2026-11-25T21:19:21+00:00 | see file                 | 65e2da878d91ecd8... |
+
 Evaluation start after warm-up: **2019-05-21**; splits: development 2019-05-21 to 2022-12-31, validation 2023-01-01 to 2024-12-31, holdout 2025-01-01 to 2026-11-24.
 
-## Headline backtest - Strait of Hormuz / Brent (full period, 5 bp, weekly-release availability)
+## Headline backtest - Strait of Hormuz / Brent (full period, 5 bp, weekly-release availability, fill at next close)
 
 |                         | Total return   | CAGR    | Ann. vol   | Sharpe (SE)   | Sortino   | Max DD   | Calmar   |   Trades | Win rate   | Profit factor   | Avg hold (d)   | Exposure   |   Turnover/yr |   Costs (USD) |
 |:------------------------|:---------------|:--------|:-----------|:--------------|:----------|:---------|:---------|---------:|:-----------|:----------------|:---------------|:-----------|--------------:|--------------:|
-| A: Volatility crossover | -44.8 %        | -7.6 %  | 28.9 %     | -0.13 (0.36)  | -0.18     | -77.8 %  | -0.10    |      118 | 42.4 %     | 0.91            | 7.9            | 49.1 %     |          31.4 |         1,184 |
-| B: Flow momentum        | -63.1 %        | -12.4 % | 36.8 %     | -0.18 (0.36)  | -0.25     | -76.3 %  | -0.16    |       87 | 40.2 %     | 0.87            | 10.8           | 49.8 %     |          23.1 |           389 |
-| C: Combined             | -70.0 %        | -14.7 % | 20.1 %     | -0.69 (0.36)  | -0.91     | -74.8 %  | -0.20    |       95 | 37.9 %     | 0.62            | 5.4            | 27.5 %     |          25.3 |           539 |
+| A: Volatility crossover | -57.2 %        | -10.6 % | 29.6 %     | -0.23 (0.36)  | -0.31     | -77.1 %  | -0.14    |      118 | 44.9 %     | 0.86            | 7.9            | 49.1 %     |          31.4 |           895 |
+| B: Flow momentum        | -16.2 %        | -2.3 %  | 36.5 %     | 0.12 (0.36)   | 0.17      | -65.9 %  | -0.03    |       87 | 52.9 %     | 1.11            | 10.8           | 49.8 %     |          23.1 |           770 |
+| C: Combined             | -68.0 %        | -14.0 % | 21.8 %     | -0.58 (0.36)  | -0.72     | -76.6 %  | -0.18    |       95 | 50.5 %     | 0.69            | 5.4            | 27.4 %     |          25.3 |           643 |
 | Buy & hold              | 25.3 %         | 3.0 %   | 56.0 %     | 0.34 (0.36)   | 0.49      | -87.5 %  | 0.03     |        0 | n/a        | n/a             | 1905.0         | 100.0 %    |           0.1 |             5 |
 | Cash                    | 0.0 %          | 0.0 %   | 0.0 %      | n/a (n/a)     | n/a       | 0.0 %    | n/a      |        0 | n/a        | n/a             | n/a            | 0.0 %      |           0   |             0 |
 
@@ -41,44 +50,44 @@ Sharpe ratio:
 
 | strategy   | development   | validation   | holdout   |
 |:-----------|:--------------|:-------------|:----------|
-| A          | -0.05         | -0.39        | -0.10     |
-| B          | -0.60         | 0.23         | 0.43      |
+| A          | -0.13         | -0.63        | -0.17     |
+| B          | -0.01         | 0.50         | 0.16      |
 | Buy & hold | 0.39          | -0.02        | 0.47      |
-| C          | -1.10         | -0.05        | -0.47     |
+| C          | -0.55         | 0.27         | -1.13     |
 | Cash       | n/a           | n/a          | n/a       |
 
 CAGR:
 
 | strategy   | development   | validation   | holdout   |
 |:-----------|:--------------|:-------------|:----------|
-| A          | -5.7 %        | -9.1 %       | -9.4 %    |
-| B          | -28.6 %       | 2.8 %        | 9.6 %     |
+| A          | -8.8 %        | -13.5 %      | -10.9 %   |
+| B          | -8.3 %        | 8.9 %        | -1.7 %    |
 | Buy & hold | 3.4 %         | -5.1 %       | 11.5 %    |
-| C          | -21.6 %       | -1.7 %       | -13.8 %   |
+| C          | -14.4 %       | 2.7 %        | -28.1 %   |
 | Cash       | 0.0 %         | 0.0 %        | 0.0 %     |
 
 ## All chokepoint / benchmark combinations (Sharpe by split)
 
 |                                          |   development |   validation |   holdout |
 |:-----------------------------------------|--------------:|-------------:|----------:|
-| ('hormuz', 'brent', 'A')                 |         -0.05 |        -0.39 |     -0.1  |
-| ('hormuz', 'brent', 'B')                 |         -0.6  |         0.23 |      0.43 |
-| ('hormuz', 'brent', 'C')                 |         -1.1  |        -0.05 |     -0.47 |
+| ('hormuz', 'brent', 'A')                 |         -0.13 |        -0.63 |     -0.17 |
+| ('hormuz', 'brent', 'B')                 |         -0.01 |         0.5  |      0.16 |
+| ('hormuz', 'brent', 'C')                 |         -0.55 |         0.27 |     -1.13 |
 | ('hormuz', 'brent', 'Buy & hold')        |          0.39 |        -0.02 |      0.47 |
-| ('hormuz', 'wti', 'A')                   |          0.06 |         0.24 |      0.39 |
-| ('hormuz', 'wti', 'B')                   |         -0.43 |         0.12 |      0.17 |
-| ('hormuz', 'wti', 'C')                   |         -0.75 |         0.44 |     -0.12 |
+| ('hormuz', 'wti', 'A')                   |          0.22 |        -0.63 |      0.47 |
+| ('hormuz', 'wti', 'B')                   |          0.06 |         0.71 |     -0.15 |
+| ('hormuz', 'wti', 'C')                   |          0.07 |         0.63 |     -0.86 |
 | ('hormuz', 'wti', 'Buy & hold')          |          0.47 |        -0    |      0.38 |
-| ('bab_el_mandeb', 'brent', 'A')          |          0.33 |        -0.24 |      0.4  |
-| ('bab_el_mandeb', 'brent', 'B')          |          0.22 |        -0.3  |      0.75 |
-| ('bab_el_mandeb', 'brent', 'C')          |          0.04 |         0.13 |      0.65 |
+| ('bab_el_mandeb', 'brent', 'A')          |          0.06 |         0.18 |      0.87 |
+| ('bab_el_mandeb', 'brent', 'B')          |          0.76 |         0.35 |      0.8  |
+| ('bab_el_mandeb', 'brent', 'C')          |          0.4  |         1.25 |      0.89 |
 | ('bab_el_mandeb', 'brent', 'Buy & hold') |          0.39 |        -0.02 |      0.47 |
-| ('bab_el_mandeb', 'wti', 'A')            |          0.73 |        -0.08 |      0.37 |
-| ('bab_el_mandeb', 'wti', 'B')            |         -0.03 |         0.03 |      0.6  |
-| ('bab_el_mandeb', 'wti', 'C')            |          0.05 |         1.07 |      0.55 |
+| ('bab_el_mandeb', 'wti', 'A')            |          0.76 |        -0.23 |      0.98 |
+| ('bab_el_mandeb', 'wti', 'B')            |          0.42 |         0.21 |      0.33 |
+| ('bab_el_mandeb', 'wti', 'C')            |          0.66 |         1.29 |      1.27 |
 | ('bab_el_mandeb', 'wti', 'Buy & hold')   |          0.47 |        -0    |      0.38 |
 
-Strategy Sharpe above buy-and-hold Sharpe in **13 of 36** strategy x pair x split cells.
+Strategy Sharpe above buy-and-hold Sharpe in **19 of 36** strategy x pair x split cells.
 
 ## Correlation and lead-lag
 
@@ -150,12 +159,12 @@ Lag convention: corr(tanker_t, oil_{t+k}); k > 0 means tanker data lead. `lags_o
 
 | strategy   | regime                 |   days |   annualized_mean |   sharpe |
 |:-----------|:-----------------------|-------:|------------------:|---------:|
-| A          | high geopolitical risk |    536 |            -0.155 |   -0.563 |
-| A          | normal                 |   1319 |             0.012 |    0.041 |
-| B          | high geopolitical risk |    536 |            -0.080 |   -0.244 |
-| B          | normal                 |   1319 |            -0.022 |   -0.057 |
-| C          | high geopolitical risk |    536 |            -0.146 |   -0.709 |
-| C          | normal                 |   1319 |            -0.141 |   -0.696 |
+| A          | high geopolitical risk |    536 |            -0.214 |   -0.767 |
+| A          | normal                 |   1319 |             0.000 |    0.000 |
+| B          | high geopolitical risk |    536 |            -0.092 |   -0.274 |
+| B          | normal                 |   1319 |             0.136 |    0.358 |
+| C          | high geopolitical risk |    536 |            -0.261 |   -1.211 |
+| C          | normal                 |   1319 |            -0.076 |   -0.342 |
 | Buy & hold | high geopolitical risk |    536 |             0.237 |    0.505 |
 | Buy & hold | normal                 |   1319 |             0.205 |    0.343 |
 
@@ -165,62 +174,62 @@ Strategy A, development - Sharpe:
 
 |   vol_window |   30 |    60 |    90 |   180 |
 |-------------:|-----:|------:|------:|------:|
-|            5 | 1.01 |  0.75 |  0.12 |  0.23 |
-|            7 | 1.24 |  1    |  0.02 |  0.2  |
-|           14 | 0.68 |  0.21 | -0.61 | -0.52 |
-|           21 | 1.14 |  0.24 | -0.54 | -0.4  |
-|           30 | 0.25 | -0.41 | -0.56 | -0.62 |
+|            5 | 1.16 |  1.03 |  0.14 |  0.33 |
+|            7 | 0.97 |  0.56 | -0.1  | -0.03 |
+|           14 | 0.33 |  0.41 | -0.27 | -0.42 |
+|           21 | 0.76 |  0.01 | -0.42 | -0.27 |
+|           30 | 0.17 | -0.52 | -0.48 | -0.51 |
 
 Strategy A, validation - Sharpe:
 
 |   vol_window |    30 |    60 |    90 |   180 |
 |-------------:|------:|------:|------:|------:|
-|            5 |  0.05 | -0.06 | -0.06 | -0.32 |
-|            7 | -0.09 | -0.18 | -0.39 | -0.13 |
-|           14 | -0.69 | -0.57 | -0.94 | -0.39 |
-|           21 |  0.06 |  0.26 |  0    |  0.03 |
-|           30 | -0.47 | -0.17 | -0.13 | -0.13 |
+|            5 | -0.36 | -0.31 | -0.28 | -0.56 |
+|            7 | -0.62 | -0.16 | -0.63 | -0.72 |
+|           14 | -0.5  | -0.45 | -0.37 | -0.34 |
+|           21 | -0.34 |  0.45 |  0.22 | -0.05 |
+|           30 | -0.51 | -0.25 |  0.15 | -0.02 |
 
 Strategy C, development - Sharpe:
 
 |   vol_window |    30 |    60 |    90 |   180 |
 |-------------:|------:|------:|------:|------:|
-|            5 | -0.38 | -0.82 | -1.14 | -0.83 |
-|            7 | -0.25 | -0.72 | -1.18 | -0.77 |
-|           14 | -0.61 | -0.67 | -1.19 | -1.16 |
-|           21 | -0.5  | -0.95 | -1.07 | -1.06 |
-|           30 | -1.12 | -1.05 | -1.08 | -1.06 |
+|            5 |  0.23 | -0.09 | -0.61 | -0.41 |
+|            7 | -0.18 | -0.43 | -0.66 | -0.42 |
+|           14 | -0.35 | -0.28 | -0.55 | -0.72 |
+|           21 | -0.1  | -0.65 | -0.86 | -0.67 |
+|           30 | -0.96 | -0.88 | -0.85 | -0.86 |
 
 Strategy C, validation - Sharpe:
 
-|   vol_window |    30 |    60 |    90 |   180 |
-|-------------:|------:|------:|------:|------:|
-|            5 |  0.55 |  0.36 |  0.38 | -0.14 |
-|            7 |  0.43 |  0.53 | -0.05 |  0.03 |
-|           14 | -0.2  | -0.5  | -0.7  | -0.02 |
-|           21 |  0.13 |  0.11 |  0.06 |  0.12 |
-|           30 | -0.33 | -0.2  | -0.16 |  0.18 |
+|   vol_window |    30 |   60 |   90 |   180 |
+|-------------:|------:|-----:|-----:|------:|
+|            5 |  0.66 | 0.37 | 0.3  |  0.27 |
+|            7 |  0.02 | 0.38 | 0.27 | -0.1  |
+|           14 |  0.11 | 0.22 | 0.41 |  0.42 |
+|           21 |  0.09 | 0.43 | 0.6  |  0.55 |
+|           30 | -0.02 | 0.15 | 0.59 |  0.45 |
 
 Strategy B moving-average windows - Sharpe:
 
 | ma_short/ma_long   |   development |   validation |
 |:-------------------|--------------:|-------------:|
-| 3/14               |          0.79 |        -0.09 |
-| 5/20               |          0.39 |         1    |
-| 7/30               |         -0.6  |         0.23 |
-| 14/60              |         -0.14 |        -0.21 |
-| 30/90              |          0.03 |        -0.22 |
+| 3/14               |          0.73 |         0.04 |
+| 5/20               |          0.16 |         0.93 |
+| 7/30               |         -0.01 |         0.5  |
+| 14/60              |          0.05 |        -0.29 |
+| 30/90              |          0.19 |        -0.46 |
 
 ## Cost, delay and data-availability sensitivity (full period, Sharpe)
 
 |   cost_bps |     A |     B |     C |
 |-----------:|------:|------:|------:|
-|          0 | -0.07 | -0.14 | -0.63 |
-|          2 | -0.1  | -0.16 | -0.65 |
-|          5 | -0.13 | -0.18 | -0.69 |
-|         10 | -0.18 | -0.21 | -0.75 |
-|         20 | -0.29 | -0.27 | -0.88 |
-|         50 | -0.61 | -0.46 | -1.24 |
+|          0 | -0.18 |  0.15 | -0.52 |
+|          2 | -0.2  |  0.14 | -0.54 |
+|          5 | -0.23 |  0.12 | -0.58 |
+|         10 | -0.28 |  0.09 | -0.64 |
+|         20 | -0.39 |  0.02 | -0.75 |
+|         50 | -0.71 | -0.17 | -1.09 |
 
 |   execution_delay |     A |     B |     C |
 |------------------:|------:|------:|------:|
@@ -232,20 +241,20 @@ Strategy B moving-average windows - Sharpe:
 
 | data_availability   |     A |     B |     C |
 |:--------------------|------:|------:|------:|
-| weekly release      | -0.13 | -0.18 | -0.69 |
-| 1d lag              | -0.26 |  0.6  | -0.35 |
-| 3d lag              | -0.33 |  0.34 | -0.46 |
-| 7d lag              |  0    | -0.24 | -0.59 |
-| 14d lag             | -0.38 | -0.06 | -0.51 |
+| weekly release      | -0.23 |  0.12 | -0.58 |
+| 1d lag              | -0.61 |  0.36 | -0.45 |
+| 3d lag              | -0.41 | -0.19 | -0.7  |
+| 7d lag              | -0.09 |  0.2  | -0.14 |
+| 14d lag             | -0.22 | -0.13 | -0.21 |
 
 ## Long/short research extension (Sharpe by split)
 
 | strategy   | development   | validation   | holdout   |
 |:-----------|:--------------|:-------------|:----------|
-| A          | -0.44         | -0.48        | -0.61     |
-| B          | -1.14         | 0.36         | 0.15      |
+| A          | -0.52         | -0.81        | -0.68     |
+| B          | -0.41         | 0.73         | -0.23     |
 | Buy & hold | 0.39          | -0.02        | 0.47      |
-| C          | -1.06         | -0.03        | -0.91     |
+| C          | -0.77         | 0.25         | -1.58     |
 | Cash       | n/a           | n/a          | n/a       |
 
 ## Investable proxy (ETF) backtest

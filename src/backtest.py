@@ -13,7 +13,7 @@ held over the return interval (t+d-1, t+d] equals ``signal_t``::
     equity_t   = capital * prod_{s <= t} (1 + net_s)
 
 ``d = 1`` means filling at the same close the signal was computed on (optimistic for close-based
-inputs); ``d = 2`` means filling at the next day's close.
+inputs); ``d = 2`` means filling at the next day's close (the project's default).
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 
-def run_backtest(signal: pd.Series, returns: pd.Series, cost_bps: float = 5.0, execution_delay: int = 1,
+def run_backtest(signal: pd.Series, returns: pd.Series, cost_bps: float = 5.0, execution_delay: int = 2,
                  initial_capital: float = 10_000.0, cash_rate_annual: float = 0.0,
                  periods_per_year: int = 252, start=None, end=None) -> pd.DataFrame:
     """Run one strategy. Signals are shifted on the full history, then the window [start, end] is evaluated.

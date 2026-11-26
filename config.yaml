@@ -53,7 +53,10 @@ backtest:
   initial_capital: 10000
   cost_bps: 5                    # per unit of position change (turnover)
   cash_rate_annual: 0.0
-  execution_delay: 1             # trading days between signal (close t) and exposure; 1 = filled at close t
+  # Trading days between the signal (computed from the close of day t) and the first return earned.
+  # 2 = filled at the close of t+1 (realistic default); 1 = filled at the same close t the signal is computed
+  # from (optimistic, kept as a sensitivity case).
+  execution_delay: 2
   trading_days_per_year: 252
   # When does PortWatch data for a given UTC date become usable?
   #   weekly_release: published weekly (Tuesday), covering data through the preceding Sunday (conservative default)

@@ -1,9 +1,9 @@
 strategy,regime,days,annualized_mean,sharpe
-A,high geopolitical risk,536,-0.155096,-0.562613
-A,normal,1319,0.0121239,0.0406722
-B,high geopolitical risk,536,-0.0801609,-0.243774
-B,normal,1319,-0.0220943,-0.0572321
-C,high geopolitical risk,536,-0.145576,-0.70859
-C,normal,1319,-0.141441,-0.696458
+A,high geopolitical risk,536,-0.213886,-0.76679
+A,normal,1319,0.000135402,0.000442262
+B,high geopolitical risk,536,-0.0919198,-0.273891
+B,normal,1319,0.136187,0.35796
+C,high geopolitical risk,536,-0.260633,-1.21086
+C,normal,1319,-0.0764725,-0.34238
 Buy & hold,high geopolitical risk,536,0.23716,0.504869
 Buy & hold,normal,1319,0.205212,0.342856

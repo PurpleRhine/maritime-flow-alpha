@@ -21,7 +21,7 @@ from src import correlation as corr  # noqa: E402
 from src import robustness as rob
 from src import visualization as viz
 from src.backtest import extract_trades, run_strategy_set
-from src.data_loader import load_all, read_meta
+from src.data_loader import file_sha256, load_all, read_meta
 from src.metrics import annual_returns, performance_table
 from src.preprocessing import build_datasets, data_quality_report
 from src.strategies import STRATEGY_NAMES, StrategyParams, build_strategy_frame, warmup_end
@@ -104,12 +104,16 @@ def main() -> None:
     sources = []
     for name in ["portwatch_chokepoints.csv", "fred_DCOILBRENTEU.csv", "fred_DCOILWTICO.csv", "gpr_daily.xls",
                  "etf_BNO.csv", "etf_USO.csv"]:
-        meta = read_meta(ROOT / config["data"]["raw_dir"] / name)
-        if meta:
-            sources.append({"file": name, "source": meta.get("source"), "retrieved_utc": meta.get("retrieved_utc"),
+        raw_path = ROOT / config["data"]["raw_dir"] / name
+        meta = read_meta(raw_path)
+        if meta and raw_path.exists():
+            sources.append({"file": name, "source": meta.get("source"), "url": meta.get("url"),
+                            "retrieved_utc": meta.get("retrieved_utc"),
                             "coverage": " to ".join(map(str, meta.get("coverage", []))) or "see file",
+                            "rows": meta.get("rows"), "sha256": file_sha256(raw_path),
                             "license": meta.get("license")})
-    write_table(pd.DataFrame(sources), "data_sources", tables_dir, index=False)
+    sources = pd.DataFrame(sources)
+    write_table(sources, "data_sources", tables_dir, index=False)
 
     # 3. Indicators and strategy frames ----------------------------------------------------------
     print("[2/9] indicators and signals")
@@ -292,14 +296,14 @@ def main() -> None:
 
     # 8-9. Summary ------------------------------------------------------------------------------------------
     print("[8/9] writing research summary")
-    summary = build_summary(config, datasets, quality, evaluation_start, windows, primary, primary_table, split_table,
+    summary = build_summary(config, datasets, quality, sources, evaluation_start, windows, primary, primary_table, split_table,
                             cross_market, correlation_table, costs, delays, availability, grids, momentum_grid,
                             long_short_table, regime_table, gpr_tables, etf_table)
     (ROOT / out["summary_path"]).write_text(summary, encoding="utf-8")
     print(f"[9/9] done - figures in {figures_dir}, tables in {tables_dir}")
 
 
-def build_summary(config, datasets, quality, evaluation_start, windows, primary, primary_table, split_table,
+def build_summary(config, datasets, quality, sources, evaluation_start, windows, primary, primary_table, split_table,
                   cross_market, correlation_table, costs, delays, availability, grids, momentum_grid,
                   long_short_table, regime_table, gpr_tables, etf_table) -> str:
     """Generated markdown: only numbers computed in this run, with minimal templated wording."""
@@ -330,10 +334,14 @@ def build_summary(config, datasets, quality, evaluation_start, windows, primary,
                f"{availability.iloc[1]['B']:.2f} with an optimistic {availability.index[1]}.")
     lines += ["## Key results", ""] + key + [""]
     lines += ["## Data", "", quality.to_markdown(index=False), "",
+              "Raw-data vintage (SHA-256 of the cached raw files; a later download can differ because "
+              "PortWatch adds weeks and may revise history):", "",
+              sources.assign(sha256=sources["sha256"].str[:16] + "...")[["file", "retrieved_utc", "coverage", "sha256"]]
+              .to_markdown(index=False), "",
               f"Evaluation start after warm-up: **{evaluation_start.date()}**; splits: " +
               ", ".join(f"{k} {s.date()} to {e.date()}" for k, (s, e) in windows.items()) + ".", ""]
 
-    lines += [f"## Headline backtest - {PAIR_LABEL[primary]} (full period, 5 bp, weekly-release availability)", "",
+    lines += [f"## Headline backtest - {PAIR_LABEL[primary]} (full period, 5 bp, weekly-release availability, fill at next close)", "",
               headline_table(primary_table).to_markdown(), ""]
 
     view = split_table.pivot(index="strategy", columns="split", values="sharpe")[list(windows)]

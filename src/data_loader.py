@@ -7,6 +7,7 @@ If a download fails and no cached file exists, a ``DataUnavailableError`` explai
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import time
@@ -28,6 +29,15 @@ class DataUnavailableError(RuntimeError):
 
 def _write_meta(path: Path, meta: dict) -> None:
     path.with_suffix(".meta.json").write_text(json.dumps(meta, indent=2, default=str))
+
+
+def file_sha256(path: Path) -> str:
+    """SHA-256 checksum of a file: documents exactly which data vintage an analysis used."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def read_meta(path: Path) -> dict:
