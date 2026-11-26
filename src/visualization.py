@@ -590,3 +590,75 @@ def plot_weekly_scatter(panels: dict[str, pd.DataFrame], benchmark: str) -> plt.
     _source(fig, "Each dot is one week (Saturday-Friday). A usable relationship would show as a tilted cloud; "
                  "a round cloud means no linear relationship.")
     return fig
+
+
+def plot_crisis_timeline(panel: pd.DataFrame, region: str, benchmark: str, start: str, phases: list[dict],
+                         notes: list[dict]) -> plt.Figure:
+    """Weekly transits and weekly oil close through a disruption, with shaded phases and short notes.
+
+    ``phases``: dicts with start, end, label (shaded spans). ``notes``: dicts with date, panel (0/1), text.
+    """
+    data = panel.loc[start:]
+    fig, axes = plt.subplots(2, 1, figsize=(11, 7.2), sharex=True, gridspec_kw={"height_ratios": [1, 1]})
+    axes[0].bar(data.index - pd.Timedelta(days=3), data["transits"], width=6, color=REGION_COLORS[region],
+                label="Tanker transits per week")
+    axes[0].set_ylabel("Transits per week")
+    axes[0].set_title(f"{REGION_LABELS[region]}: tanker transits per week (Saturday-Friday)", fontsize=10)
+    axes[1].plot(data.index, data["close"], color=INK, marker="o", markersize=3.5, linewidth=1.5,
+                 label=f"{BENCHMARK_LABELS[benchmark]} weekly close")
+    axes[1].set_ylabel("USD per barrel")
+    axes[1].set_title(f"{BENCHMARK_LABELS[benchmark]} spot, last close of the week", fontsize=10)
+    for i, phase in enumerate(phases):
+        for ax in axes:
+            ax.axvspan(pd.Timestamp(phase["start"]), pd.Timestamp(phase["end"]), color=SHADE if i % 2 == 0 else "#e2e2e2",
+                       linewidth=0, zorder=0)
+        axes[0].text(pd.Timestamp(phase["start"]), 0.97 - 0.08 * (i % 2), f" {phase['label']}",
+                     transform=axes[0].get_xaxis_transform(), fontsize=8, color=INK_SECONDARY, va="top")
+    for note in notes:
+        ax = axes[note["panel"]]
+        date = pd.Timestamp(note["date"])
+        column = "transits" if note["panel"] == 0 else "close"
+        value = float(data.loc[date, column])
+        ax.annotate(note["text"], xy=(date, value), xytext=note.get("offset", (15, 15)), textcoords="offset points",
+                    fontsize=8, color=INK, ha=note.get("ha", "left"),
+                    bbox={"facecolor": SURFACE, "edgecolor": "#cccccc", "pad": 2.5, "linewidth": 0.6},
+                    arrowprops={"arrowstyle": "-", "color": INK_SECONDARY, "lw": 0.7})
+    for ax in axes:
+        ax.legend(loc="upper right", fontsize=8)
+    _date_axis(axes[1], interval_months=1)
+    fig.suptitle("The 2026 disruption week by week: transits and price move against each other",
+                 x=0.0, ha="left", fontsize=13, fontweight="bold")
+    fig.tight_layout()
+    _source(fig, PORTWATCH_SOURCE + " " + FRED_SOURCE)
+    return fig
+
+
+def plot_level_regimes(panel: pd.DataFrame, region: str, benchmark: str, crisis_start: str,
+                       labels: dict[str, str]) -> plt.Figure:
+    """Weekly transit level vs oil price level: normal years as a cloud, the crisis as a connected path."""
+    normal = panel.loc[: pd.Timestamp(crisis_start) - pd.Timedelta(days=1)]
+    crisis = panel.loc[crisis_start:]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.scatter(normal["transits"], normal["close"], s=14, color="#b8b8b8", linewidth=0,
+               label=f"Weeks before {pd.Timestamp(crisis_start):%b %Y} (n={len(normal)})")
+    ax.plot(crisis["transits"], crisis["close"], color=REGION_COLORS[region], linewidth=0.8, alpha=0.35)
+    ax.scatter(crisis["transits"], crisis["close"], s=26, color=REGION_COLORS[region], edgecolor=SURFACE, linewidth=0.6,
+               zorder=3, label=f"Crisis weeks from {pd.Timestamp(crisis_start):%d %b %Y} (n={len(crisis)}), connected in time order")
+    for date, text in labels.items():
+        row = panel.loc[pd.Timestamp(date)]
+        ax.annotate(text, xy=(row["transits"], row["close"]), xytext=(8, 6), textcoords="offset points", fontsize=8,
+                    color=INK, bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 1, "alpha": 0.85})
+    ax.set_xscale("symlog", linthresh=10)
+    ax.set_xlim(left=0)
+    ax.set_xticks([0, 5, 10, 20, 50, 100, 200, 400], ["0", "5", "10", "20", "50", "100", "200", "400"])
+    r_normal = np.corrcoef(np.log(normal["transits"]), np.log(normal["close"]))[0, 1]
+    r_crisis = np.corrcoef(np.log(crisis["transits"]), np.log(crisis["close"]))[0, 1]
+    ax.text(0.02, 0.97, f"Correlation of log levels:\nbefore the crisis  r = {r_normal:+.2f}\nduring the crisis  r = {r_crisis:+.2f}",
+            transform=ax.transAxes, va="top", fontsize=8.5, bbox={"facecolor": SURFACE, "edgecolor": "#cccccc", "pad": 4})
+    ax.set_xlabel("Tanker transits per week (log-like scale)")
+    ax.set_ylabel(f"{BENCHMARK_LABELS[benchmark]} weekly close, USD per barrel")
+    ax.legend(loc="lower right", fontsize=8)
+    ax.set_title(f"{REGION_LABELS[region]}: the sign of the level relationship flips in the crisis", fontsize=12)
+    fig.tight_layout()
+    _source(fig, "Level correlations of trending, autocorrelated series overstate significance; the chart is descriptive.")
+    return fig
