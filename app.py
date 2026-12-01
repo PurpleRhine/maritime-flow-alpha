@@ -28,7 +28,7 @@ LAYOUT = dict(template="plotly_white", font=dict(family="Inter, DejaVu Sans, san
               margin=dict(l=10, r=10, t=50, b=10), hovermode="x unified",
               legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0))
 
-st.set_page_config(page_title="Maritime Flow Alpha", layout="wide")
+st.set_page_config(page_title="Tanker Flows and Oil Prices", layout="wide")
 
 
 @st.cache_data(show_spinner="Loading cached data ...")
@@ -51,7 +51,7 @@ config, datasets = load_data()
 traffic, prices = datasets["traffic"], datasets["prices"]
 measure = config["traffic"]["measure"]
 
-st.sidebar.title("Maritime Flow Alpha")
+st.sidebar.title("Tanker Flows and Oil Prices")
 page = st.sidebar.radio("Page", ["Market overview", "Volatility and correlation", "Strategy backtest",
                                  "Robustness analysis"])
 st.sidebar.caption("Spot-price results are theoretical (FRED spot assessments are not tradable). "

@@ -222,7 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# --- maritime-flow-alpha ---
+# --- tanker-flows-oil-prices ---
 # Downloaded and derived data are reproducible and partly licence-restricted: never committed.
 data/raw/*
 data/processed/*

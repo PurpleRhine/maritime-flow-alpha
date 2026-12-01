@@ -39,7 +39,7 @@ plt.rcParams.update({
     "grid.color": GRID, "grid.linewidth": 0.6, "xtick.color": INK_SECONDARY, "ytick.color": INK_SECONDARY,
     "text.color": INK, "legend.frameon": False, "legend.fontsize": 8.5, "lines.linewidth": 1.4,
     "figure.dpi": 110,
-    "svg.hashsalt": "maritime-flow-alpha",  # stable element ids -> SVGs only change when content changes
+    "svg.hashsalt": "tanker-flows-oil-prices",  # stable element ids -> SVGs only change when content changes
 })
 
 
