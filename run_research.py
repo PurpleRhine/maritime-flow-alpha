@@ -101,6 +101,13 @@ def main() -> None:
     merged.to_csv(processed_dir / "merged_calendar_daily.csv")
     quality = data_quality_report(datasets)
     write_table(quality, "data_quality", tables_dir, index=False)
+    # Descriptive statistics of the maritime series (mean transits per day: Hormuz about 46, Bab el-Mandeb 17)
+    write_table(traffic.describe().round(1).rename_axis("statistic"), "traffic_summary_statistics", tables_dir)
+    # Quarterly mean tanker transits. The structural breaks are visible without any model: Bab el-Mandeb
+    # roughly halves from Q1 2024 (Red Sea attacks), Hormuz collapses from March 2026.
+    quarterly = traffic.filter(like="n_tanker").resample("QE").mean().round(1)
+    quarterly.index.name = "quarter_end"
+    write_table(quarterly, "quarterly_tanker_transits", tables_dir)
     sources = []
     for name in ["portwatch_chokepoints.csv", "fred_DCOILBRENTEU.csv", "fred_DCOILWTICO.csv", "gpr_daily.xls",
                  "etf_BNO.csv", "etf_USO.csv"]:
