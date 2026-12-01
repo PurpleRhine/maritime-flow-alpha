@@ -374,3 +374,7 @@ maritime-flow-alpha/
 * IMF PortWatch: <https://portwatch.imf.org/>. Sources: UN Global Platform; IMF PortWatch.
 * U.S. EIA via FRED: [DCOILBRENTEU](https://fred.stlouisfed.org/series/DCOILBRENTEU), [DCOILWTICO](https://fred.stlouisfed.org/series/DCOILWTICO).
 * Event context for 2026: [Council on Foreign Relations conflict tracker](https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran), [Windward maritime intelligence, 2 March 2026](https://windward.ai/blog/march-2-iran-war-maritime-intelligence-daily/), [CSIS, The Strait of Hormuz in 8 Charts](https://www.csis.org/analysis/strait-hormuz-8-charts).
+
+## How this project was built
+
+Built with AI coding assistance (Claude Code). The research questions, the design decisions and the interpretation of the results are my own. I have reviewed all of the code and the results, and I can explain every part of them.
