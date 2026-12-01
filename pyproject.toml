@@ -13,7 +13,6 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 140
-extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["F", "E", "W", "B"]

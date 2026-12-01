@@ -46,8 +46,9 @@ returns. Results on spot prices are theoretical.
 6. Publication timing decides the result. Strategy B (flow momentum) has a Sharpe of 0.60 if PortWatch data were
    available one day after the transit, and -0.18 under the realistic weekly release. In March 2026 the market
    priced the Hormuz closure before the data could be used: Brent rose 8 % on the first trading day after the
-   strikes, and the first weekly release that moved the momentum signal came out on 10 March, at a price of 90
-   USD/bbl.
+   strikes. With the weekly release, the earliest signal that could use data from after the closure was generated
+   on Tuesday 3 March 2026 (data through Sunday 1 March); the first release that moved the momentum signal came out
+   on 10 March, at a price of 90 USD/bbl.
 7. Brent reacted more strongly than WTI to the Hormuz disruption. The Brent-WTI spread averaged 4.4 USD/bbl in 2019
    to 2025 and 14.6 USD/bbl in March and April 2026. From 27 February to 7 April 2026 Brent gained 94 % and WTI
    71 %, which fits Brent's role as the seaborne benchmark. The statistical relationships with tanker flows are
@@ -102,7 +103,10 @@ fallbacks. Some properties of the data matter for the results:
 
 Hormuz traffic is seasonal, drifts upward from 2020 to 2023 and then collapses in 2026. Bab el-Mandeb has a regime
 break in December 2023 to January 2024. Oil prices show no trace of that break (Red Sea panel below), which fits a
-logistics shock better than a supply shock.
+logistics shock better than a supply shock. The quarterly means show both breaks without any model: Bab el-Mandeb
+falls from 26.1 tanker transits per day in Q4 2023 to 12.8 in Q1 2024, Hormuz from 39.4 in Q4 2025 to 3.3 in Q2
+2026 ([quarterly means](results/tables/quarterly_tanker_transits.csv),
+[summary statistics](results/tables/traffic_summary_statistics.csv)).
 
 ![Normalized](results/figures/03_normalized_comparison.png)
 
@@ -144,7 +148,8 @@ The lag convention is $\rho(k) = \operatorname{corr}(x_t, y_{t+k})$, so a positi
 $k$ trading days. Ordinary 95 % bands $\pm 1.96/\sqrt{n}$ are far too narrow for persistent series, so p-values are
 also reported with Bartlett's effective sample size
 $n_\text{eff} = n / (1 + 2\sum_{k=1}^{30} \rho_x(k)\rho_y(k))$. It is about 360 instead of 1,900 for the volatility
-Z-scores, and about 40 for price levels.
+Z-scores, and about 40 for price levels. A day counts as high-risk when the 30-day mean of the daily
+Caldara-Iacoviello GPR index is above its own 75th percentile over the trailing year, which uses only past data.
 
 ![Lead-lag heatmap](results/figures/08_lead_lag_heatmap.png)
 
@@ -328,8 +333,6 @@ position shifting, look-ahead guards, costs, equity, drawdown, Sharpe, missing d
 the case without trades. They need no network access, and a GitHub Actions workflow runs them on Linux, macOS and
 Windows with Python 3.11 and 3.13.
 
-The notebooks in `notebooks/` go through the same analysis step by step.
-
 ## 12. Repository structure
 
 ```
@@ -348,7 +351,6 @@ maritime-flow-alpha/
 │   ├── robustness.py        splits, grids, sensitivities, regime analysis
 │   └── visualization.py     matplotlib figures
 ├── tests/                   pytest suite
-├── notebooks/               01 exploratory, 02 volatility and correlation, 03 backtesting
 ├── data/README.md           sources, schema, licences, limitations
 └── results/                 figures, tables, research_summary.md (generated)
 ```
