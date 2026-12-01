@@ -1,4 +1,4 @@
-# Maritime Flow Alpha
+# Tanker Flows and Oil Prices
 
 Does tanker traffic through the Strait of Hormuz and Bab el-Mandeb carry tradable information about crude oil prices?
 
@@ -336,7 +336,7 @@ Windows with Python 3.11 and 3.13.
 ## 12. Repository structure
 
 ```
-maritime-flow-alpha/
+tanker-flows-oil-prices/
 ├── config.yaml              every parameter, split and event date
 ├── run_research.py          end-to-end pipeline
 ├── app.py                   Streamlit dashboard (presentation only)

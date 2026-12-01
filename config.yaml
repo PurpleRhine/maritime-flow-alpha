@@ -1,4 +1,4 @@
-# Maritime Flow Alpha - research configuration.
+# Tanker Flows and Oil Prices - research configuration.
 # Every number used by the pipeline lives here, so a run is fully described by this file.
 
 data:

@@ -1,5 +1,5 @@
 [project]
-name = "maritime-flow-alpha"
+name = "tanker-flows-oil-prices"
 version = "1.0.0"
 description = "Research: does tanker traffic through Hormuz and Bab el-Mandeb carry information about crude oil prices?"
 readme = "README.md"
